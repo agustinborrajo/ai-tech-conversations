@@ -1,0 +1,1888 @@
+<html style="font-family:Consolas" data-lt-installed="true"><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1252"></head><body>ai-tech-conversations-vm-migration-dc-50-questions-before-migrating<div></div><div></div><div><h1>Comprehensive Pre-Migration Assessment: 50 Critical Technical Questions</h1>
+<h2>Section 1: VM Identity and Purpose (Questions 1-8)</h2>
+<h3>1. <strong>What is the primary function/role of this VM?</strong></h3>
+<pre><code>Options to consider:
+&#9633; Domain Controller (AD DS/AD CS/AD FS)
+&#9633; SQL Server Database
+&#9633; Web Server (IIS/Apache/Nginx)
+&#9633; Application Server (custom applications)
+&#9633; File Server / File Share host
+&#9633; Certificate Authority (Enterprise/Standalone)
+&#9633; PKI Infrastructure (OCSP/CRL/NDES)
+&#9633; Print Server
+&#9633; DHCP/DNS Server (non-DC)
+&#9633; Backup Server
+&#9633; Monitoring/Management Server
+&#9633; Legacy Application Host
+&#9633; Jump Box/Bastion Host
+&#9633; Development/Test Environment
+
+&#9888;&#65039; CRITICAL: Domain Controllers and Certificate Authorities require special migration considerations
+</code></pre>
+<h3>2. <strong>Is this VM business-critical? What is the acceptable downtime?</strong></h3>
+<pre><code>&#9633; Tier 0 - Critical (&lt; 1 hour downtime acceptable)
+&#9633; Tier 1 - High Priority (&lt; 4 hours acceptable)
+&#9633; Tier 2 - Medium Priority (&lt; 8 hours acceptable)
+&#9633; Tier 3 - Low Priority (&gt; 24 hours acceptable)
+
+RTO (Recovery Time Objective): _____ hours
+RPO (Recovery Point Objective): _____ hours
+
+&#9888;&#65039; Determines migration window, testing requirements, and rollback strategy
+</code></pre>
+<h3>3. <strong>What applications are installed and running on this VM?</strong></h3>
+<pre><code>List all applications with versions:
+1. _____________________________ (Version: _____)
+2. _____________________________ (Version: _____)
+3. _____________________________ (Version: _____)
+
+For each application, answer:
+&#9633; Is it licensed per machine/per core/per user?
+&#9633; Does licensing allow cloud deployment?
+&#9633; Does it require specific hardware (USB dongles, etc.)?
+&#9633; Does it have Azure-compatible alternatives?
+
+&#9888;&#65039; CRITICAL: Some legacy applications may not be Azure-compatible
+</code></pre>
+<h3>4. <strong>What dependencies does this VM have on other systems?</strong></h3>
+<pre><code>Database dependencies:
+&#9633; SQL Server (Instance: _____, Database: _____)
+&#9633; Oracle (TNS: _____)
+&#9633; MySQL/PostgreSQL (Host: _____)
+&#9633; Other: _____
+
+Service dependencies:
+&#9633; Active Directory (DCs: _____)
+&#9633; File Servers (UNC paths: _____)
+&#9633; Web Services (URLs: _____)
+&#9633; Message Queues (MSMQ/RabbitMQ)
+&#9633; SCOM/SCCM
+&#9633; Backup infrastructure
+
+Network dependencies:
+&#9633; Specific on-prem IP addresses (list: _____)
+&#9633; Specific ports (list: _____)
+&#9633; Multicast traffic
+&#9633; Broadcast requirements
+
+&#9888;&#65039; All dependencies must be accessible post-migration (VPN/ExpressRoute)
+</code></pre>
+<h3>5. <strong>What systems or users depend on this VM?</strong></h3>
+<pre><code>Upstream dependencies (what calls this VM):
+&#9633; Other VMs (list: _____)
+&#9633; User workstations (how many: _____)
+&#9633; External applications/APIs
+&#9633; Scheduled jobs from other systems
+&#9633; Load balancers (F5, Citrix NetScaler, etc.)
+&#9633; Reverse proxies (list: _____)
+
+Access methods:
+&#9633; Direct IP access (hardcoded IPs exist?)
+&#9633; DNS name access (name: _____)
+&#9633; Load balancer VIP
+&#9633; Published through reverse proxy
+
+&#9888;&#65039; CRITICAL: Hardcoded IP addresses will break post-migration
+</code></pre>
+<h3>6. <strong>Is this VM part of a cluster or high-availability configuration?</strong></h3>
+<pre><code>&#9633; Windows Failover Cluster (Cluster name: _____)
+&#9633; SQL Server Always On Availability Group (AG name: _____)
+&#9633; NLB (Network Load Balancing)
+&#9633; Third-party clustering (VMware HA, etc.)
+&#9633; Standalone (no HA)
+
+If clustered:
+- Cluster node names: _____
+- Shared storage: &#9633; Yes &#9633; No (Type: _____)
+- Quorum configuration: _____
+- Virtual IP addresses: _____
+
+&#9888;&#65039; CRITICAL: Clusters require special migration planning - may need rebuild in Azure
+</code></pre>
+<h3>7. <strong>Does this VM have any scheduled tasks or cron jobs?</strong></h3>
+<pre><code>List all scheduled tasks:
+Task Name | Schedule | Account | Command | Dependencies
+__________|__________|_________|_________|______________
+          |          |         |         |
+          |          |         |         |
+
+Questions per task:
+&#9633; Does it access on-prem resources? (UNC paths, databases)
+&#9633; Does it use domain service accounts?
+&#9633; Does it send emails? (SMTP server: _____)
+&#9633; Does it write to specific paths?
+
+&#9888;&#65039; Tasks accessing on-prem resources need VPN connectivity
+</code></pre>
+<h3>8. <strong>What is the VM's role in disaster recovery planning?</strong></h3>
+<pre><code>&#9633; Part of DR plan (documented procedure: _____)
+&#9633; Has backup VM in DR site
+&#9633; No DR role
+
+Current backup method:
+&#9633; Veeam (Repository: _____)
+&#9633; Windows Server Backup (Target: _____)
+&#9633; Acronis/CommVault
+&#9633; VMware snapshots
+&#9633; Other: _____
+
+Backup schedule: _____
+Retention period: _____
+Last successful backup: _____
+
+&#9888;&#65039; Backup strategy must be migrated to Azure Backup or equivalent
+</code></pre>
+<hr>
+<h2>Section 2: Authentication and Identity (Questions 9-16)</h2>
+<h3>9. <strong>Is this VM domain-joined? To which domain?</strong></h3>
+<pre><code>&#9633; Yes, domain: _____._____ (FQDN)
+&#9633; No (Workgroup)
+
+If domain-joined:
+- Domain functional level: _____
+- Forest functional level: _____
+- Site: _____
+- OU path: CN=VM-NAME,OU=_____,DC=_____
+- Domain Controllers (list all): 
+  Primary: _____ (IP: _____)
+  Secondary: _____ (IP: _____)
+
+&#9888;&#65039; CRITICAL: Domain connectivity required post-migration (VPN/ExpressRoute mandatory)
+</code></pre>
+<h3>10. <strong>What authentication methods are used by applications on this VM?</strong></h3>
+<pre><code>Select all that apply:
+&#9633; Windows Authentication / Integrated Windows Authentication (IWA)
+  - Applications using: _____
+  - Kerberos or NTLM? _____
+  
+&#9633; Forms Authentication
+  - User database location: _____
+  
+&#9633; Certificate-based Authentication
+  - Certificate source: _____
+  - CA: _____
+  
+&#9633; Basic Authentication
+  - Over HTTPS? &#9633; Yes &#9633; No
+  
+&#9633; SAML/OAuth/OIDC
+  - Identity Provider: _____
+  
+&#9633; RADIUS/LDAP
+  - Server: _____
+  
+&#9633; Smart Card Authentication
+  - Card readers? &#9633; Yes &#9633; No
+
+&#9888;&#65039; CRITICAL: IWA/Kerberos requires proper DNS, SPN configuration, and domain connectivity
+</code></pre>
+<h3>11. <strong>Does this VM use Kerberos delegation?</strong></h3>
+<pre><code>&#9633; Yes (CRITICAL - requires special configuration)
+&#9633; No
+&#9633; Unknown (MUST verify before migration)
+
+If Yes:
+- Delegation type:
+  &#9633; Unconstrained delegation (&#9888;&#65039; security risk)
+  &#9633; Constrained delegation
+  &#9633; Resource-based constrained delegation
+  
+- Service Principal Names (SPNs) registered:
+  setspn -L VM-NAME
+  Output: _____
+  
+- Delegated to which services: _____
+
+- Application scenarios using delegation:
+  &#9633; IIS application accessing SQL Server as user
+  &#9633; SharePoint
+  &#9633; SSRS (SQL Server Reporting Services)
+  &#9633; Custom application
+  &#9633; Other: _____
+
+&#9888;&#65039; CRITICAL: SPNs must be updated post-migration with new Azure IPs
+&#9888;&#65039; Kerberos constrained delegation requires on-prem DC connectivity
+</code></pre>
+<h3>12. <strong>Are there any service accounts running on this VM?</strong></h3>
+<pre><code>List all service accounts:
+
+Account Name | Services Using | Password Managed By | Permissions Required
+_____________|________________|_____________________|_____________________
+             |                |                     |
+             |                |                     |
+
+For each account:
+&#9633; Domain account (DOMAIN\username)
+&#9633; Local account (.\username)
+&#9633; Built-in account (LocalSystem, NetworkService)
+&#9633; Group Managed Service Account (gMSA) - &#9888;&#65039; Recommended
+&#9633; Managed Service Account (MSA)
+
+Password details:
+&#9633; Password expires (Date: _____)
+&#9633; Password never expires
+&#9633; gMSA (no password management needed)
+
+Permissions:
+&#9633; Local admin rights
+&#9633; Database permissions (SQL login: _____)
+&#9633; File share access (UNC: _____)
+&#9633; Registry keys
+&#9633; Other: _____
+
+&#9888;&#65039; CRITICAL: Service account passwords must be documented for migration
+&#9888;&#65039; gMSA requires AD schema 2012+ and proper configuration
+</code></pre>
+<h3>13. <strong>Does this VM access resources using pass-through authentication?</strong></h3>
+<pre><code>&#9633; Yes
+&#9633; No
+
+If Yes, what resources:
+&#9633; File shares (as logged-in user)
+  - Paths: _____
+  
+&#9633; SQL Server (Windows Auth as logged-in user)
+  - Instance: _____
+  
+&#9633; Web services (Windows Auth)
+  - URLs: _____
+  
+&#9633; Other systems: _____
+
+Authentication flow:
+User &#8594; [This VM] &#8594; [Resource]
+
+&#9888;&#65039; CRITICAL: Requires Kerberos delegation and proper DNS/networking
+&#9888;&#65039; Double-hop authentication issues common in cloud migrations
+</code></pre>
+<h3>14. <strong>Are there any local user accounts with administrative access?</strong></h3>
+<pre><code>List all local administrators:
+Username | Purpose | Password Documented | Remove Before Migration
+_________|_________|_____________________|________________________
+         |         |                     |
+         |         |                     |
+
+&#9633; Built-in Administrator account enabled? 
+  - Password documented: &#9633; Yes &#9633; No
+  - Required post-migration: &#9633; Yes &#9633; No
+
+&#9633; Any applications using local accounts?
+  - Which: _____
+
+&#9888;&#65039; Best practice: Disable unnecessary local admin accounts, use Azure AD-based access
+</code></pre>
+<h3>15. <strong>Does this VM use smart cards or multi-factor authentication?</strong></h3>
+<pre><code>&#9633; Smart card logon (CAC/PIV)
+  - Card readers present: &#9633; Yes &#9633; No
+  - Azure support: &#9888;&#65039; Limited - requires Bastion or VPN
+  
+&#9633; MFA via RADIUS
+  - RADIUS server: _____
+  
+&#9633; MFA via DUO/Okta
+  - Integration method: _____
+  
+&#9633; Azure MFA
+  - Already configured: &#9633; Yes &#9633; No
+  
+&#9633; No MFA
+
+&#9888;&#65039; Physical smart card readers don't work in Azure
+&#9888;&#65039; Consider Azure AD MFA as replacement
+</code></pre>
+<h3>16. <strong>What is the privileged access model for this VM?</strong></h3>
+<pre><code>Who has admin access:
+&#9633; Domain Admins (&#9888;&#65039; reduce this)
+&#9633; Specific admin group (Name: _____)
+&#9633; Local administrators
+&#9633; Service desk (via jump server)
+
+How is admin access granted:
+&#9633; Direct RDP
+&#9633; Jump server/Bastion host
+&#9633; PAM solution (CyberArk, etc.)
+&#9633; Just-in-time access
+
+Access logging:
+&#9633; Yes (where: _____)
+&#9633; No (&#9888;&#65039; implement logging)
+
+&#9888;&#65039; Implement Azure Bastion + Just-in-time VM access post-migration
+</code></pre>
+<hr>
+<h2>Section 3: Encryption and Security (Questions 17-24)</h2>
+<h3>17. <strong>Is BitLocker enabled on this VM?</strong></h3>
+<pre><code>&#9633; Yes - Full disk encryption
+&#9633; Yes - Only OS drive
+&#9633; Yes - Only data drives
+&#9633; No
+
+If Yes:
+- Encryption method: 
+  &#9633; TPM only (&#9888;&#65039; TPM not available in Azure)
+  &#9633; TPM + PIN (&#9888;&#65039; not supported)
+  &#9633; Password/Recovery Key (&#10003; Azure compatible)
+  
+- Recovery key stored:
+  &#9633; Active Directory (&#9888;&#65039; MUST backup before migration)
+  &#9633; Printed/documented
+  &#9633; Azure Key Vault
+  &#9633; Unknown (&#9888;&#65039; CRITICAL - locate before migration)
+  
+- BitLocker status per drive:
+  Drive | Encrypted | Protection Method | Recovery Key Backed Up
+  ______|___________|___________________|_______________________
+  C:    |           |                   |
+  D:    |           |                   |
+
+&#9888;&#65039; CRITICAL ACTION REQUIRED:
+1. Backup recovery keys: manage-bde -protectors -get C: &gt; C:\bitlocker-keys.txt
+2. If TPM-only: Change to password protection before migration
+3. Consider Azure Disk Encryption post-migration
+4. SUSPEND BitLocker before replication: manage-bde -protectors -disable C:
+5. RESUME after migration: manage-bde -protectors -enable C:
+</code></pre>
+<h3>18. <strong>What antivirus/anti-malware solution is installed?</strong></h3>
+<pre><code>Product: _____ (Version: _____)
+
+Management method:
+&#9633; Centrally managed (Server: _____)
+&#9633; Standalone
+
+Update source:
+&#9633; On-prem update server (IP/FQDN: _____)
+&#9633; Internet
+&#9633; WSUS
+
+Real-time protection:
+&#9633; Enabled
+&#9633; Disabled (Why: _____)
+
+Exclusions configured:
+Path/Process | Reason
+_____________|_______
+             |
+             |
+
+&#9888;&#65039; ACTIONS REQUIRED:
+1. Can on-prem AV server reach Azure? &#9633; Yes (VPN) &#9633; No (migrate to cloud AV)
+2. Consider: Microsoft Defender for Cloud (formerly Security Center)
+3. Test AV compatibility with Azure environment
+4. Verify AV doesn't block Azure agents (Azure Monitor, Azure Backup)
+</code></pre>
+<h3>19. <strong>Are there any Host-based Intrusion Prevention Systems (HIPS) or security agents?</strong></h3>
+<pre><code>Security agents installed:
+Agent Type | Product | Version | Management Server | Azure Compatible
+___________|_________|_________|___________________|__________________
+HIPS       |         |         |                   |
+EDR        |         |         |                   |
+DLP        |         |         |                   |
+Firewall   |         |         |                   |
+
+Questions per agent:
+&#9633; Requires on-prem management server?
+&#9633; Blocks Azure infrastructure communication?
+&#9633; Has Azure-specific configuration?
+
+&#9888;&#65039; Common issues:
+- HIPS blocking Azure Monitor agent
+- DLP blocking Azure Backup
+- Host firewall blocking Azure metadata service (169.254.169.254)
+- Test in isolated environment first
+</code></pre>
+<h3>20. <strong>What is the Windows Firewall configuration?</strong></h3>
+<pre><code>Firewall profiles:
+&#9633; Domain Profile: Enabled / Disabled
+&#9633; Private Profile: Enabled / Disabled
+&#9633; Public Profile: Enabled / Disabled
+
+Custom rules count: _____
+
+Export current rules:
+netsh advfirewall export "C:\firewall-rules.wfw"
+
+Critical rules to review:
+Rule Name | Direction | Port | Source | Destination
+__________|___________|______|________|_____________
+          |           |      |        |
+
+&#9888;&#65039; Azure-specific rules needed:
+- Allow 168.254.169.254 (Azure metadata service)
+- Allow 169.254.169.253 (Azure DNS)
+- Allow Azure Load Balancer health probes (if behind LB)
+- Allow monitoring agent ports
+</code></pre>
+<h3>21. <strong>Are there any certificates installed on this VM?</strong></h3>
+<pre><code>Computer certificate store audit:
+
+Store: Personal
+Certificate | Purpose | Issuer | Expiry | Private Key | Exportable
+____________|_________|________|________|_____________|___________
+            |         |        |        |             |
+            |         |        |        |             |
+
+Store: Trusted Root Certification Authorities
+Certificate | Type | Issuer | Added Manually | Internal CA
+____________|______|________|________________|____________
+            |      |        |                |
+            |      |        |                |
+
+Commands to audit:
+Get-ChildItem Cert:\LocalMachine\My
+Get-ChildItem Cert:\LocalMachine\Root | Where {$_.Subject -like "*CORP*"}
+
+For each certificate:
+&#9633; Used for SSL/TLS bindings (IIS, app)
+&#9633; Used for code signing
+&#9633; Used for authentication
+&#9633; Used for encryption
+
+Export requirements:
+&#9633; Private key must be exported (password: _____)
+&#9633; Certificate must be re-imported post-migration
+&#9633; Binding must be reconfigured (IIS, app)
+
+&#9888;&#65039; CRITICAL: Export private keys BEFORE migration (may be non-exportable)
+&#9888;&#65039; Internal CA certificates must remain trusted post-migration
+</code></pre>
+<h3>22. <strong>Does this VM participate in Public Key Infrastructure (PKI)?</strong></h3>
+<pre><code>&#9633; This VM is a Certificate Authority (CA)
+  - Type: &#9633; Root CA (&#9888;&#65039; DO NOT MIGRATE - rebuild)
+          &#9633; Subordinate CA (&#9888;&#65039; Complex migration)
+          &#9633; Issuing CA
+  - CA name: _____
+  - CA hierarchy position: _____
+  - CRL/OCSP publishing locations: _____
+  &#9888;&#65039; STOP: CA migration requires specialized procedure
+
+&#9633; This VM hosts CRL Distribution Point (CDP)
+  - CDP URL: http://___/CertEnroll/
+  - Accessible from Internet: &#9633; Yes &#9633; No
+
+&#9633; This VM hosts OCSP Responder
+  - OCSP URL: http://___/ocsp
+  
+&#9633; This VM uses certificates from internal CA
+  - For what purpose: _____
+  - Auto-enrollment enabled: &#9633; Yes &#9633; No
+  - Certificate will auto-renew in Azure: &#9633; Yes (if VPN) &#9633; No
+
+&#9633; This VM hosts NDES (Network Device Enrollment Service)
+  - Used for: _____
+
+&#9888;&#65039; CRITICAL PKI CONSIDERATIONS:
+1. CRL/OCSP URLs embedded in certificates are static
+2. If this VM hosts CDP/OCSP, URL must remain reachable
+3. Options:
+   a) Keep CDP/OCSP on-prem (point to Azure via reverse proxy)
+   b) Migrate CDP/OCSP to Azure (requires public IP and DNS)
+   c) Use Azure Application Gateway / Traffic Manager
+4. Test certificate validation paths after migration
+5. CAs should typically NOT be migrated to IaaS - rebuild or use managed PKI
+</code></pre>
+<h3>23. <strong>What encryption is used for data at rest and in transit?</strong></h3>
+<pre><code>Data at Rest:
+&#9633; BitLocker (covered above)
+&#9633; EFS (Encrypted File System)
+  - Files encrypted: List paths: _____
+  - Recovery certificates backed up: &#9633; Yes &#9633; No
+  &#9888;&#65039; EFS recovery agent must be available post-migration
+  
+&#9633; SQL TDE (Transparent Data Encryption)
+  - Databases encrypted: _____
+  - Certificate/key backed up: &#9633; Yes &#9633; No
+  &#9888;&#65039; CRITICAL: Backup TDE certificate before migration
+  
+&#9633; Application-level encryption
+  - Application: _____
+  - Key storage: _____
+
+Data in Transit:
+&#9633; SSL/TLS (IIS, applications)
+  - Certificate: _____
+  - TLS version: _____
+  
+&#9633; IPsec
+  - Policies configured: _____
+  
+&#9633; SMB Encryption
+  - Enabled on shares: &#9633; Yes &#9633; No
+
+&#9888;&#65039; ACTIONS:
+- Backup all encryption keys/certificates
+- Document key recovery procedures
+- Test decryption post-migration
+</code></pre>
+<h3>24. <strong>Are there any compliance or regulatory requirements?</strong></h3>
+<pre><code>Applicable regulations:
+&#9633; HIPAA (Healthcare)
+&#9633; PCI-DSS (Payment cards)
+&#9633; SOX (Financial)
+&#9633; GDPR (EU data)
+&#9633; FISMA/FedRAMP (US Government)
+&#9633; ISO 27001
+&#9633; Other: _____
+
+Data classification:
+&#9633; Public
+&#9633; Internal
+&#9633; Confidential
+&#9633; Restricted/Highly Confidential
+
+Audit requirements:
+&#9633; Access logging required
+&#9633; Change auditing required
+&#9633; Compliance scanning required
+&#9633; Data retention period: _____ years
+
+Azure compliance features needed:
+&#9633; Azure Policy
+&#9633; Azure Security Center
+&#9633; Azure Sentinel (SIEM)
+&#9633; Azure compliance reports
+&#9633; Encryption at rest (Azure Disk Encryption)
+&#9633; Customer-managed keys (Azure Key Vault)
+
+&#9888;&#65039; Ensure Azure region meets data sovereignty requirements
+&#9888;&#65039; Document compliance controls pre/post migration
+</code></pre>
+<hr>
+<h2>Section 4: Network and Access Patterns (Questions 25-32)</h2>
+<h3>25. <strong>How is this VM currently accessed?</strong></h3>
+<pre><code>Access methods (check all):
+&#9633; RDP (Port: 3389)
+  - Accessible from: &#9633; Internal network &#9633; VPN &#9633; Internet (&#9888;&#65039; risk)
+  - Network-level Authentication: &#9633; Enabled &#9633; Disabled
+  
+&#9633; SSH (Port: 22)
+  - Key-based or password: _____
+  
+&#9633; HTTP (Port: 80)
+  - Accessible from: &#9633; Internal &#9633; Internet
+  
+&#9633; HTTPS (Port: 443)
+  - Certificate: _____
+  - Accessible from: &#9633; Internal &#9633; Internet
+  
+&#9633; SMB/CIFS File Shares (Port: 445)
+  - Share names: _____
+  - Accessed by: (list systems/users)
+  
+&#9633; Custom application ports
+  - Ports: _____
+  - Protocol: TCP / UDP
+  - Accessed by: _____
+
+&#9633; Through jump server/bastion
+  - Bastion server: _____
+  
+&#9633; Through VPN only
+  
+&#9633; Through VDI (Citrix/VMware Horizon)
+
+Current source IP restrictions:
+&#9633; No restrictions (&#9888;&#65039; implement in Azure NSG)
+&#9633; Restricted to: _____
+
+&#9888;&#65039; POST-MIGRATION ACCESS PLAN:
+Recommended: Azure Bastion + Just-in-time VM access
+Avoid: Public IP with RDP/SSH open to Internet
+</code></pre>
+<h3>26. <strong>Is this VM behind a load balancer?</strong></h3>
+<pre><code>&#9633; Yes
+&#9633; No
+
+If Yes:
+- Load balancer type:
+  &#9633; Hardware (F5, Citrix NetScaler, etc.)
+  &#9633; Software (HAProxy, nginx)
+  &#9633; Windows NLB
+  &#9633; VMware NSX Load Balancer
+  
+- Load balancer name/IP: _____
+- VIP (Virtual IP): _____
+- Load balancing algorithm: _____
+- Health probe configuration:
+  - Probe type: TCP / HTTP / HTTPS
+  - Probe port: _____
+  - Probe path: _____
+  - Interval: _____
+  - Unhealthy threshold: _____
+
+- Other VMs in pool:
+  VM Name | IP | Status
+  ________|____|_______
+          |    |
+          |    |
+
+- Session persistence:
+  &#9633; None
+  &#9633; Source IP affinity
+  &#9633; Cookie-based
+  
+- SSL offloading:
+  &#9633; Yes (certificate on LB)
+  &#9633; No (end-to-end SSL)
+
+&#9888;&#65039; MIGRATION IMPACT:
+- Option 1: Migrate to Azure Load Balancer (Layer 4)
+- Option 2: Migrate to Azure Application Gateway (Layer 7, WAF)
+- Option 3: Keep on-prem LB, route to Azure via VPN (temporary)
+- VIP will change unless using hybrid load balancing
+- Update DNS after migration
+</code></pre>
+<h3>27. <strong>Is this VM in a DMZ or isolated network segment?</strong></h3>
+<pre><code>&#9633; Yes - DMZ
+&#9633; Yes - Isolated segment
+&#9633; No - Internal network
+
+If DMZ/Isolated:
+Network zone: _____
+VLAN: _____
+IP subnet: _____
+
+Firewall rules protecting this VM:
+Source | Destination | Port | Protocol | Purpose
+_______|_____________|______|__________|________
+       |             |      |          |
+       |             |      |          |
+
+Network flow:
+Internet &#8594; [Firewall] &#8594; [Reverse Proxy] &#8594; [This VM] &#8594; [Database]
+
+Security controls:
+&#9633; IDS/IPS monitoring
+&#9633; WAF (Web Application Firewall)
+&#9633; DDoS protection
+&#9633; Network segmentation
+&#9633; Air-gapped from internal network
+
+&#9888;&#65039; AZURE EQUIVALENT ARCHITECTURE:
+- DMZ &#8594; Azure subnet with NSG
+- Firewall &#8594; Azure Firewall or NVA (Network Virtual Appliance)
+- IDS/IPS &#8594; Azure Sentinel + NSG Flow Logs
+- WAF &#8594; Azure Application Gateway with WAF
+- Network segmentation &#8594; Azure VNet with subnets and NSGs
+</code></pre>
+<h3>28. <strong>Is this VM accessed through a reverse proxy?</strong></h3>
+<pre><code>&#9633; Yes
+&#9633; No
+
+If Yes:
+- Reverse proxy product:
+  &#9633; IIS ARR (Application Request Routing)
+  &#9633; nginx
+  &#9633; Apache mod_proxy
+  &#9633; F5
+  &#9633; Citrix ADC
+  &#9633; HAProxy
+  &#9633; Other: _____
+
+- Reverse proxy hostname: _____
+- Public URL: https://_____
+- Backend URL: http://this-vm:_____
+
+- SSL/TLS termination:
+  &#9633; At proxy (SSL offload)
+  &#9633; End-to-end encryption
+  
+- Headers added by proxy:
+  &#9633; X-Forwarded-For (client IP)
+  &#9633; X-Forwarded-Proto (HTTPS)
+  &#9633; X-Forwarded-Host
+  &#9633; Custom headers: _____
+
+- Authentication at proxy:
+  &#9633; Yes (type: _____)
+  &#9633; No
+
+&#9888;&#65039; POST-MIGRATION OPTIONS:
+1. Keep on-prem reverse proxy, proxy to Azure VM (hybrid)
+2. Migrate reverse proxy to Azure
+3. Replace with Azure Application Gateway
+4. Replace with Azure Front Door (global load balancing)
+
+&#9888;&#65039; Application may rely on headers - test thoroughly
+</code></pre>
+<h3>29. <strong>Does this VM use static IP addressing?</strong></h3>
+<pre><code>&#9633; Yes - Static IP required
+&#9633; No - DHCP acceptable
+
+If static:
+Current IP: _____
+Subnet mask: _____
+Gateway: _____
+DNS servers: _____
+
+Why static IP required:
+&#9633; Hardcoded in other applications
+&#9633; Firewall rules reference this IP
+&#9633; Monitoring/management tools use IP
+&#9633; Certificates bound to IP
+&#9633; License tied to IP (&#9888;&#65039; may break)
+&#9633; Other: _____
+
+Systems referencing this IP:
+System/App | Reference Type | Can Use DNS Instead?
+___________|________________|_____________________
+           |                |
+           |                |
+
+&#9888;&#65039; MIGRATION PLAN:
+- Azure allows static private IPs within VNet
+- Public IPs in Azure are different - plan accordingly
+- Update all hardcoded references to use DNS names
+- Pre-migration: Document all IP references
+- Post-migration: Update firewall rules, monitoring, etc.
+</code></pre>
+<h3>30. <strong>What DNS names resolve to this VM?</strong></h3>
+<pre><code>DNS records (A records):
+Hostname | Zone | TTL | Points to IP
+_________|______|_____|______________
+         |      |     |
+         |      |     |
+
+CNAME records:
+Alias | Points to | Zone
+______|___________|_____
+      |           |
+
+Special records:
+&#9633; SRV records (service discovery)
+&#9633; PTR records (reverse DNS)
+
+DNS registration method:
+&#9633; Static (manually created)
+&#9633; Dynamic (DDNS)
+&#9633; DHCP-registered
+
+External DNS (public):
+&#9633; Yes - Public DNS records exist
+  - Hostname: _____
+  - Hosted where: _____
+  - TTL: _____
+
+&#9888;&#65039; PRE-MIGRATION ACTIONS:
+1. Lower TTL to 300 seconds (5 min) 24-48 hours before migration
+2. Document all DNS records
+3. Plan DNS cutover (update A record to Azure IP)
+4. Consider using CNAME to Azure public DNS name for flexibility
+
+&#9888;&#65039; POST-MIGRATION:
+1. Update A record to new Azure private IP
+2. Update public DNS to Azure public IP (if applicable)
+3. Verify DNS propagation
+4. Restore normal TTL after verification
+</code></pre>
+<h3>31. <strong>Does this VM participate in network broadcast or multicast?</strong></h3>
+<pre><code>&#9633; Broadcast traffic required
+  - Purpose: _____
+  - Protocol: _____
+  &#9888;&#65039; Azure VNets don't support broadcast beyond subnet
+  
+&#9633; Multicast traffic required
+  - Purpose: _____
+  - Multicast group: _____
+  &#9888;&#65039; Azure doesn't support multicast
+  
+&#9633; No broadcast/multicast
+
+If Yes to either:
+&#9888;&#65039; CRITICAL: Application may not work in Azure without redesign
+Alternatives:
+- Redesign application to use unicast
+- Use service discovery (Azure Service Bus, Redis)
+- Keep this component on-premises
+</code></pre>
+<h3>32. <strong>What is the network bandwidth and latency requirements?</strong></h3>
+<pre><code>Current metrics:
+- Average bandwidth: _____ Mbps
+- Peak bandwidth: _____ Mbps
+- Latency to key resources: _____ ms
+
+Bandwidth requirements:
+- To on-prem resources: _____ Mbps (requires VPN/ExpressRoute capacity)
+- To Internet: _____ Mbps
+- Between Azure VMs: _____ Mbps
+
+Latency requirements:
+- Maximum acceptable latency to database: _____ ms
+- Maximum acceptable latency to file shares: _____ ms
+- Maximum acceptable latency for user access: _____ ms
+
+&#9888;&#65039; PERFORMANCE CONSIDERATIONS:
+- VPN Gateway bandwidth: 650 Mbps (VpnGw1) to 1.25 Gbps (VpnGw3)
+- ExpressRoute: 50 Mbps to 10 Gbps
+- Latency over VPN: typically 20-100ms depending on distance
+- Latency over ExpressRoute: typically 5-20ms
+- Recommendation: ExpressRoute for latency-sensitive workloads
+</code></pre>
+<hr>
+<h2>Section 5: Specific Server Roles (Questions 33-40)</h2>
+<h3>33. <strong>If this is a Domain Controller: (Skip if not applicable)</strong></h3>
+<pre><code>&#9888;&#65039; WARNING: Domain Controller migration is COMPLEX and HIGH-RISK
+
+DC Role: &#9633; Primary DC (PDC Emulator) &#9888;&#65039;&#9888;&#65039;&#9888;&#65039; DO NOT MIGRATE
+         &#9633; Additional DC (safer to migrate)
+         &#9633; RODC (Read-Only DC)
+
+FSMO Roles held:
+&#9633; Schema Master (&#9888;&#65039; Never migrate - transfer first)
+&#9633; Domain Naming Master (&#9888;&#65039; Transfer first)
+&#9633; RID Master (&#9888;&#65039; Transfer first)
+&#9633; PDC Emulator (&#9888;&#65039;&#9888;&#65039; Transfer first)
+&#9633; Infrastructure Master (Transfer first)
+
+Command to check: netdom query fsmo
+
+Other AD roles:
+&#9633; Global Catalog server
+&#9633; DNS server
+&#9633; Certificate Services (CA) - &#9888;&#65039; STOP - Do not migrate CA
+&#9633; AD FS (Federation Services)
+
+Domain statistics:
+- Number of domain controllers: _____
+- Domain functional level: _____
+- Sites configured: _____
+
+&#9888;&#65039;&#9888;&#65039;&#9888;&#65039; RECOMMENDED APPROACH: DO NOT MIGRATE EXISTING DC
+INSTEAD:
+1. Deploy NEW domain controller in Azure
+2. Promote as DC
+3. Replicate
+4. Transfer FSMO roles if needed
+5. Decommission on-prem DC
+6. Never migrate PDC Emulator or FSMO role holders
+7. Never migrate the ONLY DC
+
+&#9888;&#65039; If you MUST migrate DC:
+1. Transfer ALL FSMO roles to another DC first
+2. Verify AD replication healthy
+3. Demote DC
+4. Migrate as member server
+5. Promote to DC in Azure
+6. Transfer FSMO roles back if needed
+</code></pre>
+<h3>34. <strong>If this is a SQL Server: (Skip if not applicable)</strong></h3>
+<pre><code>SQL Server version: _____ (Edition: Standard/Enterprise)
+
+Instance information:
+- Instance name: _____ (Default / Named)
+- Port: _____ (Default 1433 or custom)
+- Authentication: &#9633; Windows only &#9633; Mixed mode
+
+High availability configuration:
+&#9633; Standalone
+&#9633; Always On Availability Group (&#9888;&#65039; complex migration)
+  - AG name: _____
+  - Replicas: _____
+  - Listener: _____ (DNS name)
+&#9633; Always On Failover Cluster Instance (&#9888;&#65039; requires shared storage)
+  - Cluster name: _____
+  - Shared storage: _____
+&#9633; Log Shipping
+  - To: _____
+&#9633; Database Mirroring (deprecated)
+
+Databases:
+Database Name | Size | Recovery Model | Last Backup | Critical?
+______________|______|________________|_____________|__________
+              |      |                |             |
+              |      |                |             |
+
+Linked servers:
+- List: _____
+- Connection method: _____
+
+SQL Agent jobs:
+- Count: _____
+- Depen
+</code></pre><p>on local resources: &#9633; Yes &#9633; No</p>
+<ul>
+<li>Access on-prem systems: &#9633; Yes &#9633; No</li>
+</ul>
+<p>Authentication:</p>
+<ul>
+<li>Windows logins (domain accounts): _____</li>
+<li>SQL logins: _____</li>
+<li>Orphaned users: Check after migration</li>
+</ul>
+<p>Encryption:
+&#9633; TDE (Transparent Data Encryption) enabled</p>
+<ul>
+<li>Certificate backed up: &#9633; Yes (CRITICAL) &#9633; No</li>
+<li>Backup command: BACKUP CERTIFICATE TDE_Cert TO FILE = 'C:\TDE_Cert.cer'
+WITH PRIVATE KEY (FILE = 'C:\TDE_Cert_Key.pvk',
+ENCRYPTION BY PASSWORD = 'SecurePassword123!')</li>
+</ul>
+<p>&#9633; Column-level encryption
+&#9633; Always Encrypted</p>
+<ul>
+<li>Keys in Azure Key Vault: &#9633; Yes &#9633; No</li>
+</ul>
+<p>Replication:
+&#9633; Transactional replication
+&#9633; Merge replication
+&#9633; Snapshot replication</p>
+<ul>
+<li>Role: Publisher / Subscriber / Distributor</li>
+</ul>
+<p>&#9888;&#65039; MIGRATION CONSIDERATIONS:</p>
+<ol>
+<li>Backup TDE certificates BEFORE migration (cannot decrypt without them)</li>
+<li>Test restore in Azure before cutover</li>
+<li>Update connection strings post-migration</li>
+<li>Reconfigure SQL Agent jobs</li>
+<li>Rebuild or migrate Always On AG (complex - consider rebuilding)</li>
+<li>Test linked server connectivity (may need VPN)</li>
+<li>SQL Server on Azure VM licensing: Bring your own license or pay-as-you-go</li>
+</ol>
+<p>&#9888;&#65039; ALTERNATIVE: Consider Azure SQL Database / Azure SQL Managed Instance</p>
+<pre><code>
+<h2>35. **If this is an IIS Web Server: (Skip if not applicable)**</h2>
+</code></pre>
+<p>IIS version: _____</p>
+<p>Websites hosted:
+Site Name | Binding | Port | Certificate | App Pool
+<em><strong><em><strong><strong><strong>|</strong>_<strong><strong><strong>|</strong><strong><strong>|</strong></strong></strong></strong></strong></strong></em>|</strong></em>______
+|         |      |             |
+|         |      |             |</p>
+<p>Application pools:</p>
+<ul>
+<li>Identity: &#9633; ApplicationPoolIdentity (&#9888;&#65039; won't work with domain resources)
+&#9633; NetworkService
+&#9633; Domain account (account: _____)
+&#9633; Custom local account</li>
+</ul>
+<p>SSL/TLS certificates:
+Certificate | Friendly Name | Expires | Exportable | Bound to Site
+<strong><strong><strong><strong><strong><strong>|</strong></strong></strong></strong></strong></strong><em><strong>|</strong></em><strong><strong><strong>|</strong></strong></strong>____<strong>|</strong>___________
+|               |         |            |</p>
+<p>Application dependencies:
+&#9633; ASP.NET version: _____
+&#9633; .NET Framework version: _____
+&#9633; PHP version: _____
+&#9633; URL Rewrite rules (export: appcmd list config -section:rewrite)
+&#9633; Custom ISAPI filters
+&#9633; COM components</p>
+<p>Authentication methods:
+&#9633; Anonymous
+&#9633; Windows Authentication (&#9888;&#65039; requires domain connectivity + proper SPNs)
+&#9633; Forms Authentication
+&#9633; Client Certificate Mapping</p>
+<p>Content locations:</p>
+<ul>
+<li>Physical path: _____</li>
+<li>UNC path: &#9633; Yes (path: _____) (&#9888;&#65039; requires SMB/445 access post-migration)</li>
+<li>Shared configuration: &#9633; Yes (&#9888;&#65039; migration complexity)</li>
+</ul>
+<p>Web.config settings:</p>
+<ul>
+<li>Connection strings reference: _____</li>
+<li>AppSettings reference: _____</li>
+<li>Machine key configured: &#9633; Yes (&#9888;&#65039; must export for web farms)</li>
+</ul>
+<p>ARR (Application Request Routing):
+&#9633; Configured (reverse proxy settings must migrate)</p>
+<p>&#9888;&#65039; MIGRATION CHECKLIST:</p>
+<ol>
+<li>Export IIS configuration:
+%windir%\system32\inetsrv\appcmd list site /config /xml &gt; C:\iis-config.xml</li>
+<li>Export SSL certificates with private keys</li>
+<li>Document app pool identities and passwords</li>
+<li>Test Windows Auth with Azure AD DS or on-prem AD via VPN</li>
+<li>Update connection strings post-migration</li>
+<li>Reconfigure load balancer / Application Gateway</li>
+<li>Update DNS records</li>
+<li>Test all authentication methods</li>
+<li>Verify UNC paths accessible (if any)</li>
+</ol>
+<p>&#9888;&#65039; ALTERNATIVE: Consider Azure App Service (PaaS) for simpler management</p>
+<pre><code>
+<h2>36. **If this is a File Server: (Skip if not applicable)**
+</code></pre>
+<p>File Server role:
+&#9633; Traditional File Server
+&#9633; DFS (Distributed File System) member</p>
+<ul>
+<li>DFS Namespace: _____</li>
+<li>DFS Replication group: _____
+&#9633; iSCSI Target
+&#9633; Storage Spaces Direct (&#9888;&#65039; complex migration)</li>
+</ul>
+<p>Shares hosted:
+Share Name | Path | Permissions | Access-Based Enum | Accessed Via
+<em><strong><strong><strong><strong><strong>|</strong></strong>__|</strong></strong></strong></em><strong><strong><strong>|</strong>_________________|</strong></strong>_________
+|      |             |                   |
+|      |             |                   |</p>
+<p>Total data size: _____ TB</p>
+<p>Share permissions:</p>
+<ul>
+<li>Domain groups: _____</li>
+<li>NTFS permissions: _____</li>
+<li>ABE (Access-Based Enumeration): &#9633; Enabled &#9633; Disabled</li>
+</ul>
+<p>Access methods:
+&#9633; SMB 2.x / 3.x</p>
+<ul>
+<li>SMB encryption: &#9633; Enabled &#9633; Disabled
+&#9633; NFS
+&#9633; FTP/FTPS
+&#9633; WebDAV</li>
+</ul>
+<p>DFS configuration:</p>
+<ul>
+<li>DFS Namespaces: _____</li>
+<li>DFS Replication partners: _____</li>
+<li>Replication schedule: _____</li>
+</ul>
+<p>Quotas:
+&#9633; FSRM (File Server Resource Manager) quotas configured</p>
+<ul>
+<li>Templates: _____</li>
+</ul>
+<p>File screening:
+&#9633; File screens configured (blocked extensions: _____)</p>
+<p>Shadow copies:
+&#9633; Enabled (schedule: _____, retention: _____)</p>
+<p>Users/systems accessing:</p>
+<ul>
+<li>Approximate user count: _____</li>
+<li>Applications using UNC paths: _____</li>
+<li>Mapped drives (drive letters): _____</li>
+</ul>
+<p>&#9888;&#65039; MIGRATION CONSIDERATIONS:</p>
+<ol>
+<li>Data migration methods:
+<ul>
+<li>Azure Migrate (for VMs)</li>
+<li>Robocopy (preserves permissions)</li>
+<li>Azure File Sync (hybrid approach)</li>
+<li>Storage Migration Service</li>
+</ul>
+</li>
+<li>Permissions preservation:
+<ul>
+<li>NTFS permissions migrate with robocopy /SEC</li>
+<li>Share permissions must be reconfigured</li>
+</ul>
+</li>
+<li>DFS complexity:
+<ul>
+<li>DFS Namespaces can point to Azure VMs</li>
+<li>Test DFS replication over VPN (bandwidth considerations)</li>
+</ul>
+</li>
+<li>Access pattern changes:
+<ul>
+<li>UNC paths remain: \vm-fileserver\share</li>
+<li>DNS must resolve to new Azure IP</li>
+<li>VPN required for on-prem clients</li>
+</ul>
+</li>
+<li>Performance:
+<ul>
+<li>Latency over VPN may impact user experience</li>
+<li>Consider Azure Files (PaaS) as alternative</li>
+</ul>
+</li>
+</ol>
+<p>&#9888;&#65039; ALTERNATIVE: Azure Files with AD integration (simpler, managed)</p>
+<pre><code>
+<h2>37. **If this VM hosts databases (non-SQL): (Skip if not applicable)**
+</code></pre>
+<p>Database platform:
+&#9633; Oracle (Version: _____, Edition: _____)
+&#9633; MySQL (Version: _____)
+&#9633; PostgreSQL (Version: _____)
+&#9633; MongoDB
+&#9633; DB2
+&#9633; Other: _____</p>
+<p>Instance configuration:</p>
+<ul>
+<li>Instance name/SID: _____</li>
+<li>Port: _____</li>
+<li>Listener configuration: _____</li>
+</ul>
+<p>Database files:
+Total size: _____ GB
+File locations: _____
+Tablespaces: _____</p>
+<p>High availability:
+&#9633; Standalone
+&#9633; Oracle RAC (&#9888;&#65039; complex - requires shared storage)
+&#9633; Oracle Data Guard
+&#9633; MySQL Replication
+&#9633; PostgreSQL Streaming Replication
+&#9633; Other: _____</p>
+<p>Authentication:</p>
+<ul>
+<li>Local users: _____</li>
+<li>LDAP/AD integration: &#9633; Yes &#9633; No</li>
+<li>Certificate-based: &#9633; Yes &#9633; No</li>
+</ul>
+<p>Backup method:</p>
+<ul>
+<li>RMAN (Oracle): &#9633; Yes</li>
+<li>Backup location: _____</li>
+<li>Backup schedule: _____</li>
+</ul>
+<p>Connectivity:</p>
+<ul>
+<li>Applications connecting: _____</li>
+<li>Connection method: Direct / Connection pooling</li>
+<li>TLS/SSL: &#9633; Enabled &#9633; Disabled</li>
+</ul>
+<p>Licensing:</p>
+<ul>
+<li>Licensed for cloud: &#9633; Yes &#9633; No &#9633; Unknown</li>
+<li>License type: Per-core / Per-socket / Subscription</li>
+<li>Oracle: BYOL to Azure requires license mobility</li>
+</ul>
+<p>&#9888;&#65039; MIGRATION CONSIDERATIONS:</p>
+<ol>
+<li>Licensing compatibility with Azure</li>
+<li>Oracle: Consider Oracle on Azure VMs or Oracle Cloud@Azure</li>
+<li>MySQL/PostgreSQL: Consider Azure Database for MySQL/PostgreSQL (PaaS)</li>
+<li>Backup/restore testing critical</li>
+<li>Connection string updates</li>
+<li>Performance tuning for cloud storage</li>
+</ol>
+<p>&#9888;&#65039; Test database performance in Azure thoroughly before production migration</p>
+<pre><code>
+<h2>38. **If this VM is a web proxy or gateway:**
+</code></pre>
+<p>Proxy type:
+&#9633; Forward proxy (outbound traffic)
+&#9633; Reverse proxy (inbound traffic)
+&#9633; Both</p>
+<p>Product:
+&#9633; Squid
+&#9633; Microsoft TMG/Forefront (deprecated)
+&#9633; nginx
+&#9633; Apache
+&#9633; F5
+&#9633; Other: _____</p>
+<p>Configuration:</p>
+<ul>
+<li>Upstream proxies: _____</li>
+<li>Authentication: &#9633; Yes (method: _____) &#9633; No</li>
+<li>Content filtering: &#9633; Yes (rules: _____) &#9633; No</li>
+<li>SSL inspection: &#9633; Yes &#9633; No</li>
+<li>Caching: &#9633; Enabled (size: _____) &#9633; Disabled</li>
+</ul>
+<p>Users/systems:</p>
+<ul>
+<li>Client count: _____</li>
+<li>Client configuration: &#9633; Manual proxy settings &#9633; PAC file &#9633; WPAD &#9633; Transparent</li>
+</ul>
+<p>PAC file:</p>
+<ul>
+<li>Location: _____</li>
+<li>Logic: _____</li>
+</ul>
+<p>Bypass rules:</p>
+<ul>
+<li>Local addresses: _____</li>
+<li>Exceptions: _____</li>
+</ul>
+<p>&#9888;&#65039; MIGRATION CONSIDERATIONS:</p>
+<ul>
+<li>Forward proxy: Azure Firewall, Azure Application Gateway, or NVA</li>
+<li>PAC file URL must remain accessible or update all clients</li>
+<li>SSL inspection certificates must remain trusted</li>
+<li>Consider Azure Application Gateway for reverse proxy scenarios</li>
+</ul>
+<pre><code>
+<h2>39. **If this VM is a print server:**
+</code></pre>
+<p>Print server role:
+&#9633; Print Management
+&#9633; Print spooler service</p>
+<p>Printers hosted:
+Printer Name | Driver | Share Name | Port | Location
+____________<em>|__<strong><strong><strong>|</strong></strong><strong><strong><strong><strong>|</strong></strong><strong>|</strong></strong></strong></strong></em>
+|        |            |      |
+|        |            |      |</p>
+<p>Total printers: _____</p>
+<p>Printer connections:
+&#9633; IP-based (direct to printer)
+&#9633; Port-based
+&#9633; WSD (Web Services for Devices)</p>
+<p>Driver installation:</p>
+<ul>
+<li>Drivers installed: _____</li>
+<li>32-bit and 64-bit: &#9633; Both &#9633; One</li>
+</ul>
+<p>User deployment:
+&#9633; Group Policy deployment
+&#9633; Manual</p>
+<p>Print Management features:
+&#9633; Printer pooling
+&#9633; Print job routing
+&#9633; Custom forms</p>
+<p>&#9888;&#65039; AZURE CONSIDERATIONS:</p>
+<ul>
+<li>Azure VMs can host print servers</li>
+<li>Network printing requires VPN connectivity for clients</li>
+<li>Consider Universal Print (cloud printing solution)</li>
+<li>Driver compatibility must be tested</li>
+<li>GPO-based printer deployment requires domain connectivity</li>
+</ul>
+<pre><code>
+<h2>40. **If this VM hosts legacy or custom applications:**
+</code></pre>
+<p>Application name: _____
+Version: _____
+Vendor: _____
+Vendor support status: &#9633; Supported &#9633; End-of-life &#9633; Unknown</p>
+<p>Application architecture:
+&#9633; Client-server (thick client)
+&#9633; Web-based
+&#9633; Service-based
+&#9633; Terminal Services / Remote Desktop Services</p>
+<p>Installation method:
+&#9633; MSI installer
+&#9633; Custom installer
+&#9633; Manual installation
+&#9633; No installation (portable)</p>
+<p>Dependencies:
+&#9633; Specific OS version (Which: _____)
+&#9633; .NET Framework (Version: _____)
+&#9633; Java (Version: _____)
+&#9633; Visual C++ Redistributables (Version: _____)
+&#9633; COM/DCOM components (registered OCX/DLL files)
+&#9633; ODBC/OLEDB drivers
+&#9633; Hardware dongles (&#9888;&#65039; won't work in Azure)
+&#9633; Specific printer drivers
+&#9633; Local hardware access (&#9888;&#65039; problematic in cloud)</p>
+<p>Configuration storage:
+&#9633; Registry (keys: _____)
+&#9633; Configuration files (paths: _____)
+&#9633; Database (connection: _____)
+&#9633; INI files</p>
+<p>Licensing:
+&#9633; Machine-based (tied to hardware &#9888;&#65039; may break)
+&#9633; MAC address-based (&#9888;&#65039; will change)
+&#9633; IP address-based (&#9888;&#65039; will change)
+&#9633; License server (server: _____)
+&#9633; User-based
+&#9633; Subscription-based</p>
+<p>Known issues:</p>
+<ul>
+<li>Azure compatibility tested: &#9633; Yes &#9633; No &#9633; Unknown</li>
+<li>Vendor confirmation of Azure support: &#9633; Yes &#9633; No</li>
+<li>Workarounds needed: _____</li>
+</ul>
+<p>&#9888;&#65039; CRITICAL ASSESSMENT:</p>
+<ol>
+<li>Contact vendor about Azure support</li>
+<li>Test application in Azure Dev/Test environment</li>
+<li>Document all configuration files and registry keys</li>
+<li>Plan for licensing issues (MAC/IP change)</li>
+<li>Hardware dongles DO NOT work - must find alternative licensing</li>
+<li>Consider application modernization if app is end-of-life</li>
+</ol>
+<pre><code>
+---
+
+## Section 6: Patching and Updates (Questions 41-44)
+
+<h2>41. **How is this VM currently patched?**
+</code></pre>
+<p>Patching method:
+&#9633; WSUS (Windows Server Update Services)</p>
+<ul>
+<li>WSUS server: _____</li>
+<li>Update approval group: _____</li>
+<li>Auto-approval rules: _____</li>
+</ul>
+<p>&#9633; SCCM (System Center Configuration Manager)</p>
+<ul>
+<li>SCCM server: _____</li>
+<li>Collection membership: _____</li>
+<li>Maintenance window: _____</li>
+</ul>
+<p>&#9633; Windows Update (directly from Microsoft)</p>
+<p>&#9633; Third-party patching solution (product: _____)</p>
+<p>&#9633; Manual patching (&#9888;&#65039; not recommended)</p>
+<p>Patch schedule:</p>
+<ul>
+<li>Windows patches: Day of month: _____, Time: _____</li>
+<li>Application patches: _____</li>
+<li>Reboot schedule: _____</li>
+<li>Maintenance window: _____ to _____</li>
+</ul>
+<p>Patch testing:
+&#9633; Tested before production (test environment: _____)
+&#9633; Deployed directly to production (&#9888;&#65039; risky)</p>
+<p>Patch exclusions:
+&#9633; Specific KBs excluded: _____</p>
+<ul>
+<li>Reason: _____</li>
+</ul>
+<p>Third-party application updates:</p>
+<ul>
+<li>Java: &#9633; Auto-update &#9633; Manual &#9633; WSUS/SCCM</li>
+<li>Adobe: &#9633; Auto-update &#9633; Manual &#9633; WSUS/SCCM</li>
+<li>Browsers: &#9633; Auto-update &#9633; Manual &#9633; WSUS/SCCM</li>
+<li>Other: _____</li>
+</ul>
+<p>Current patch level:</p>
+<ul>
+<li>Last Windows update: _____ (Check: Get-HotFix | Sort InstalledOn -Descending | Select -First 1)</li>
+<li>Missing critical patches: &#9633; Yes (count: _____) &#9633; No</li>
+<li>Pending reboot: &#9633; Yes &#9633; No</li>
+</ul>
+<p>&#9888;&#65039; POST-MIGRATION PATCHING:
+Option 1: Continue WSUS/SCCM (requires VPN connectivity)</p>
+<ul>
+<li>WSUS server must reach Azure VMs</li>
+<li>Test network connectivity: Test-NetConnection wsus-server -Port 8530</li>
+</ul>
+<p>Option 2: Azure Update Management (recommended)</p>
+<ul>
+<li>Integrated with Log Analytics</li>
+<li>Supports hybrid scenarios</li>
+<li>Automated patching schedules</li>
+<li>Compliance dashboard</li>
+</ul>
+<p>Option 3: Windows Update (simplest but least control)</p>
+<p>Recommendation: Azure Update Management for centralized hybrid patching</p>
+<pre><code>
+<h2>42. **Are there any applications that break with updates?**
+</code></pre>
+<p>Application incompatibilities:
+Application | Incompatible with | Version Known to Work | Workaround
+<strong><strong><strong><strong><strong><strong>|</strong>_________________|</strong></strong></strong></strong></strong>________<strong><strong>|</strong></strong>_______
+|                   |                      |
+|                   |                      |</p>
+<p>Patch history issues:</p>
+<ul>
+<li>KB articles that caused problems: _____</li>
+<li>How was it resolved: _____</li>
+</ul>
+<p>Testing requirements:
+&#9633; Patches must be tested in non-prod first
+&#9633; Application vendor must approve patches
+&#9633; Change control required before patching
+&#9633; User acceptance testing required</p>
+<p>Rollback plan:</p>
+<ul>
+<li>Last known good snapshot: _____</li>
+<li>Rollback procedure documented: &#9633; Yes &#9633; No</li>
+</ul>
+<p>&#9888;&#65039; Azure Update Management allows:</p>
+<ul>
+<li>Scheduled deployments with testing window</li>
+<li>Update groups (test/production)</li>
+<li>Pre/post scripts</li>
+<li>Rollback capability</li>
+</ul>
+<pre><code>
+<h2>43. **What is the change management process for this VM?**
+</code></pre>
+<p>Change control requirements:
+&#9633; All changes require change ticket</p>
+<ul>
+<li>Ticket system: _____</li>
+<li>Approval required from: _____</li>
+</ul>
+<p>&#9633; Emergency change process exists</p>
+<ul>
+<li>Who can approve: _____</li>
+</ul>
+<p>&#9633; Maintenance windows defined</p>
+<ul>
+<li>Standard window: _____ (day/time)</li>
+<li>Emergency window: _____</li>
+</ul>
+<p>&#9633; No formal change control (&#9888;&#65039; implement for Azure)</p>
+<p>Documentation requirements:
+&#9633; Pre-change backup required
+&#9633; Change documentation required
+&#9633; Post-change validation required
+&#9633; Rollback plan required</p>
+<p>Notification requirements:</p>
+<ul>
+<li>Notify before change: _____</li>
+<li>Notify after change: _____</li>
+<li>Notify if issue: _____</li>
+</ul>
+<p>&#9888;&#65039; For Azure migration:</p>
+<ul>
+<li>Create detailed migration runbook</li>
+<li>Define success criteria</li>
+<li>Define rollback criteria</li>
+<li>Get change approval</li>
+<li>Plan notification strategy</li>
+</ul>
+<pre><code>
+<h2>44. **What monitoring and alerting is configured?**
+</code></pre>
+<p>Monitoring tools:
+&#9633; SCOM (System Center Operations Manager)</p>
+<ul>
+<li>Management server: _____</li>
+<li>Management Pack: _____</li>
+</ul>
+<p>&#9633; Nagios/Zabbix/Icinga</p>
+<ul>
+<li>Server: _____</li>
+</ul>
+<p>&#9633; SolarWinds</p>
+<p>&#9633; PRTG</p>
+<p>&#9633; Custom scripts/scheduled tasks</p>
+<p>&#9633; None (&#9888;&#65039; implement Azure Monitor)</p>
+<p>Metrics monitored:
+&#9633; CPU utilization (threshold: ____%)
+&#9633; Memory utilization (threshold: ____%)
+&#9633; Disk space (threshold: ____%)
+&#9633; Disk I/O
+&#9633; Network bandwidth
+&#9633; Service status (services: _____)
+&#9633; Event log errors
+&#9633; Application-specific metrics</p>
+<p>Alert destinations:</p>
+<ul>
+<li>Email: _____</li>
+<li>SMS: _____</li>
+<li>Ticket system: _____</li>
+<li>PagerDuty/VictorOps: _____</li>
+</ul>
+<p>Agent installed:</p>
+<ul>
+<li>Agent type: _____</li>
+<li>Agent version: _____</li>
+<li>Agent communicates with: _____</li>
+</ul>
+<p>&#9888;&#65039; POST-MIGRATION MONITORING:
+Recommended: Azure Monitor + Log Analytics</p>
+<ul>
+<li>Install Azure Monitor agent (replaces existing agent)</li>
+<li>Configure metrics and logs collection</li>
+<li>Set up alerts (email, SMS, webhook)</li>
+<li>Create dashboards</li>
+<li>Enable Azure VM insights</li>
+<li>Configure diagnostic settings</li>
+<li>Set up action groups for incident response</li>
+</ul>
+<p>Migration checklist:</p>
+<ol>
+<li>Document current monitoring configuration</li>
+<li>Export alert thresholds</li>
+<li>Install Azure Monitor agent</li>
+<li>Configure equivalent alerts in Azure</li>
+<li>Test alerting before decommissioning old monitoring</li>
+<li>Keep both monitoring systems during transition period</li>
+</ol>
+<pre><code>
+---
+
+## Section 7: Backup and Disaster Recovery (Questions 45-48)
+
+<h2>45. **What is the current backup configuration?**
+</code></pre>
+<p>Backup solution:
+&#9633; Veeam Backup &amp; Replication</p>
+<ul>
+<li>Backup repository: _____</li>
+<li>Backup job name: _____</li>
+</ul>
+<p>&#9633; Windows Server Backup</p>
+<ul>
+<li>Backup destination: _____</li>
+</ul>
+<p>&#9633; Acronis
+&#9633; CommVault
+&#9633; Veritas Backup Exec
+&#9633; Azure Backup (already)
+&#9633; Snapshots only (&#9888;&#65039; not a backup)
+&#9633; None (&#9888;&#65039;&#9888;&#65039; CRITICAL - implement immediately)</p>
+<p>Backup schedule:</p>
+<ul>
+<li>Full backup: Day: _____, Time: _____</li>
+<li>Incremental/Differential: _____</li>
+<li>Frequency: Daily / Weekly / Monthly</li>
+</ul>
+<p>Backup retention:</p>
+<ul>
+<li>Daily: _____ days</li>
+<li>Weekly: _____ weeks</li>
+<li>Monthly: _____ months</li>
+<li>Yearly: _____ years</li>
+</ul>
+<p>What is backed up:
+&#9633; Full VM (recommended)
+&#9633; System state only
+&#9633; Specific folders: _____
+&#9633; Specific databases: _____</p>
+<p>Backup validation:</p>
+<ul>
+<li>Last successful backup: _____ (must be recent!)</li>
+<li>Backups tested (restored): &#9633; Yes (when: _____) &#9633; No (&#9888;&#65039; untested backups are not backups)</li>
+<li>Test restore location: _____</li>
+</ul>
+<p>Backup storage:</p>
+<ul>
+<li>On-premises (location: _____)</li>
+<li>Off-site (location: _____)</li>
+<li>Cloud (where: _____)</li>
+<li>Air-gapped: &#9633; Yes &#9633; No</li>
+</ul>
+<p>Recovery testing:</p>
+<ul>
+<li>Last recovery test: _____</li>
+<li>RTO tested: _____ hours</li>
+<li>RPO tested: _____ hours</li>
+<li>Test restore successful: &#9633; Yes &#9633; No</li>
+</ul>
+<p>&#9888;&#65039; PRE-MIGRATION CRITICAL ACTIONS:</p>
+<ol>
+<li>Perform full backup before migration (verify success!)</li>
+<li>Test restore of backup</li>
+<li>Keep backup for 90+ days post-migration</li>
+<li>Document restore procedure</li>
+<li>Export backup metadata</li>
+</ol>
+<p>&#9888;&#65039; POST-MIGRATION BACKUP:
+Recommended: Azure Backup</p>
+<ul>
+<li>Recovery Services Vault in same region</li>
+<li>Backup policy (daily/weekly retention)</li>
+<li>Encrypted backups</li>
+<li>Instant restore capability</li>
+<li>Cost: Pay for storage used</li>
+<li>Configure within 24 hours of migration</li>
+</ul>
+<pre><code>
+<h2>46. **What is the disaster recovery plan for this VM?**
+</code></pre>
+<p>DR strategy:
+&#9633; VM is replicated to DR site</p>
+<ul>
+<li>DR site location: _____</li>
+<li>Replication method: _____</li>
+<li>Replication interval: _____</li>
+</ul>
+<p>&#9633; Backup-based recovery only</p>
+<p>&#9633; No DR plan (&#9888;&#65039; critical VMs need DR)</p>
+<p>Recovery objectives:</p>
+<ul>
+<li>RTO (Recovery Time Objective): _____ hours
+<ul>
+<li>How long can business tolerate outage?</li>
+</ul>
+</li>
+<li>RPO (Recovery Point Objective): _____ hours
+<ul>
+<li>How much data loss is acceptable?</li>
+</ul>
+</li>
+</ul>
+<p>DR testing:</p>
+<ul>
+<li>Last DR test: _____</li>
+<li>Test frequency: _____</li>
+<li>Test results: _____</li>
+</ul>
+<p>Failover procedure:</p>
+<ul>
+<li>Documented: &#9633; Yes (location: _____) &#9633; No</li>
+<li>Tested: &#9633; Yes &#9633; No</li>
+<li>Automated: &#9633; Yes &#9633; No</li>
+</ul>
+<p>Dependencies during failover:</p>
+<ul>
+<li>Which systems must also failover: _____</li>
+<li>Order of operations: _____</li>
+</ul>
+<p>&#9888;&#65039; AZURE DR OPTIONS:</p>
+<ol>
+<li>Azure Site Recovery (ASR)
+<ul>
+<li>Continuous replication to Azure</li>
+<li>Failover/failback capability</li>
+<li>Supports VMware, Hyper-V, Physical servers</li>
+<li>RTO: &lt; 15 minutes</li>
+<li>RPO: As low as 30 seconds</li>
+</ul>
+</li>
+<li>Azure Backup (restore to Azure)
+<ul>
+<li>RTO: Hours (depends on data size)</li>
+<li>RPO: Backup frequency</li>
+</ul>
+</li>
+<li>Azure to Azure replication (after migration)
+<ul>
+<li>Replicate Azure VM to another region</li>
+<li>Protection from regional outage</li>
+</ul>
+</li>
+</ol>
+<p>Recommendation: Azure Site Recovery for critical VMs</p>
+<pre><code>
+<h2>47. **How quickly must this VM be recovered in case of failure?**
+</code></pre>
+<p>Business impact analysis:</p>
+<ul>
+<li>Business processes dependent on this VM: _____</li>
+<li>Users impacted if VM is down: _____</li>
+<li>Financial impact per hour of downtime: $_____</li>
+</ul>
+<p>Recovery priority:
+&#9633; Tier 0 - Critical (&lt; 1 hour recovery)</p>
+<ul>
+<li>Examples: Payment processing, healthcare systems</li>
+</ul>
+<p>&#9633; Tier 1 - High (&lt; 4 hours recovery)</p>
+<ul>
+<li>Examples: CRM, primary web servers</li>
+</ul>
+<p>&#9633; Tier 2 - Medium (&lt; 24 hours recovery)</p>
+<ul>
+<li>Examples: reporting, development systems</li>
+</ul>
+<p>&#9633; Tier 3 - Low (&gt; 24 hours recovery)</p>
+<ul>
+<li>Examples: test/dev, archived systems</li>
+</ul>
+<p>Acceptable data loss:</p>
+<ul>
+<li>Can lose: _____ hours of data</li>
+<li>Cannot lose any data (RPO = 0)</li>
+<li>Determines backup/replication frequency</li>
+</ul>
+<p>&#9888;&#65039; Map to Azure services:</p>
+<ul>
+<li>Tier 0/1: Azure Site Recovery + Azure Backup</li>
+<li>Tier 2: Azure Backup (daily)</li>
+<li>Tier 3: Azure Backup (weekly) or snapshots</li>
+</ul>
+<pre><code>
+<h2>48. **Are there any compliance requirements for backup/retention?**
+</code></pre>
+<p>Regulatory requirements:
+&#9633; HIPAA (healthcare) - 6 year retention
+&#9633; SOX (financial) - 7 year retention
+&#9633; PCI-DSS (payment) - 3 month minimum
+&#9633; GDPR (EU data) - right to erasure
+&#9633; Industry-specific: _____</p>
+<p>Retention requirements:</p>
+<ul>
+<li>Minimum retention period: _____</li>
+<li>Maximum retention period: _____ (for GDPR compliance)</li>
+<li>Legal hold requirements: _____</li>
+</ul>
+<p>Backup encryption:
+&#9633; Required
+&#9633; Not required</p>
+<ul>
+<li>Encryption at rest: &#9633; Yes &#9633; No</li>
+<li>Encryption in transit: &#9633; Yes &#9633; No</li>
+</ul>
+<p>Backup location restrictions:
+&#9633; Must remain on-premises
+&#9633; Must remain in specific geography
+&#9633; Can be cloud-based</p>
+<ul>
+<li>Specific region required: _____</li>
+</ul>
+<p>Access controls:</p>
+<ul>
+<li>Who can restore: _____</li>
+<li>Who can delete backups: _____</li>
+<li>Audit logging required: &#9633; Yes &#9633; No</li>
+</ul>
+<p>&#9888;&#65039; Azure Backup compliance features:</p>
+<ul>
+<li>Encryption at rest (AES 256)</li>
+<li>Encryption in transit (TLS 1.2)</li>
+<li>RBAC (Role-Based Access Control)</li>
+<li>Soft delete (14-day retention of deleted backups)</li>
+<li>Multi-user authorization (MUA) for critical operations</li>
+<li>Immutable backups (cannot be deleted)</li>
+<li>Compliance reports</li>
+<li>Audit logs in Azure Monitor</li>
+</ul>
+<pre><code>
+---
+
+## Section 8: Migration Logistics (Questions 49-50)
+
+<h2>49. **What is the acceptable migration window?**
+</code></pre>
+<p>Business constraints:</p>
+<ul>
+<li>Preferred migration date: _____</li>
+<li>Blackout dates (cannot migrate): _____
+<ul>
+<li>Reason: Month-end close, audit period, etc.</li>
+</ul>
+</li>
+<li>Preferred day of week: _____</li>
+<li>Preferred time of day: _____ (typically overnight/weekend)</li>
+</ul>
+<p>Downtime tolerance:</p>
+<ul>
+<li>Maximum acceptable downtime: _____ hours</li>
+<li>Business can tolerate: _____ hours of degraded performance</li>
+</ul>
+<p>Migration approach based on downtime:
+&#9633; Can take VM offline (simplest)</p>
+<ul>
+<li>Shutdown VM</li>
+<li>Azure Migrate replication (already done)</li>
+<li>Migrate (15-30 minutes)</li>
+<li>Test in Azure</li>
+<li>Cutover</li>
+</ul>
+<p>&#9633; Minimal downtime required (&lt; 1 hour)</p>
+<ul>
+<li>Continuous replication</li>
+<li>Final sync</li>
+<li>Quick cutover</li>
+</ul>
+<p>&#9633; Near-zero downtime required</p>
+<ul>
+<li>Complex: Load balancer cutover</li>
+<li>Or: Migrate to secondary first, then switch</li>
+</ul>
+<p>Migration phases:
+Phase 1 (Pre-migration):</p>
+<ul>
+<li>Assessment complete: &#9633;</li>
+<li>Azure Migrate appliance deployed: &#9633;</li>
+<li>Initial replication complete: &#9633;</li>
+<li>Test migration successful: &#9633;</li>
+</ul>
+<p>Phase 2 (Migration day):</p>
+<ul>
+<li>Final replication sync</li>
+<li>Application shutdown</li>
+<li>VM migration</li>
+<li>VM start in Azure</li>
+<li>Validation</li>
+</ul>
+<p>Phase 3 (Post-migration):</p>
+<ul>
+<li>DNS updates</li>
+<li>Monitoring configuration</li>
+<li>Backup configuration</li>
+<li>User acceptance testing</li>
+<li>Decommission on-prem VM</li>
+</ul>
+<p>Rollback plan:</p>
+<ul>
+<li>If migration fails, rollback procedure: _____</li>
+<li>Rollback time estimate: _____</li>
+<li>Rollback decision criteria: _____</li>
+</ul>
+<p>Communication plan:</p>
+<ul>
+<li>Notify users when: _____</li>
+<li>Notify stakeholders when: _____</li>
+<li>Escalation contact: _____</li>
+</ul>
+<pre><code>
+<h2>50. **What is the post-migration validation checklist?**
+</code></pre>
+<p>Technical validation (complete within 1 hour):
+&#9633; VM is running in Azure
+&#9633; VM has network connectivity (ping gateway)
+&#9633; VM can reach on-premises (ping DC, file server)
+&#9633; DNS resolution working (nslookup domain.com)
+&#9633; Domain connectivity (nltest /dsgetdc:domain)
+&#9633; Services are running (Get-Service | Where Status -eq 'Running')
+&#9633; Scheduled tasks exist and are enabled
+&#9633; Disk space adequate
+&#9633; Performance acceptable (CPU, memory, disk)</p>
+<p>Application validation (complete within 2 hours):
+&#9633; Application starts successfully
+&#9633; Application can connect to database
+&#9633; Application can access file shares
+&#9633; Authentication working (Windows Auth, etc.)
+&#9633; Web application accessible (HTTP/HTTPS)
+&#9633; API endpoints responding
+&#9633; Background jobs running
+&#9633; Data integrity verified</p>
+<p>User acceptance testing (complete within 4 hours):
+&#9633; Users can access application
+&#9633; Users can authenticate
+&#9633; Core business functions work
+&#9633; Reports generate correctly
+&#9633; No performance degradation
+&#9633; No error messages</p>
+<p>Security validation:
+&#9633; Antivirus running and updated
+&#9633; Windows Firewall enabled
+&#9633; Azure Monitor agent installed and reporting
+&#9633; Azure Backup configured and first backup successful
+&#9633; NSG rules correct
+&#9633; No unnecessary open ports</p>
+<p>Integration validation:
+&#9633; Monitoring alerts configured
+&#9633; Backup job successful
+&#9633; Patch management configured
+&#9633; DNS records updated
+&#9633; Load balancer health check passing (if applicable)
+&#9633; Dependent systems can reach this VM</p>
+<p>Documentation updates:
+&#9633; Asset inventory updated
+&#9633; Network diagram updated
+&#9633; Runbooks updated with new IP/FQDN
+&#9633; DR plan updated
+&#9633; Change ticket closed</p>
+<p>Success criteria (all must be TRUE to declare success):
+&#9633; Zero critical errors
+&#9633; All users can access
+&#9633; Performance meets SLA
+&#9633; No data loss
+&#9633; Backup successful
+&#9633; Monitoring operational
+&#9633; Stakeholder acceptance</p>
+<p>If ANY success criteria is FALSE:
+&#8594; Initiate rollback procedure
+&#8594; Restore on-prem VM from backup
+&#8594; Investigate root cause
+&#8594; Schedule re-migration</p>
+<p>Final sign-off:</p>
+<ul>
+<li>Technical lead approval: _____ (Name, Date)</li>
+<li>Business owner approval: _____ (Name, Date)</li>
+<li>Migration complete: _____ (Date/Time)</li>
+</ul>
+<pre><code>
+---
+
+## Summary: Critical Questions by Risk Level
+
+<h2>&#128308; CRITICAL (Migration blocker if not addressed):
+- Q1: VM role (DC, CA, clustered systems need special handling)
+- Q9: Domain-joined (VPN/ExpressRoute mandatory)
+- Q17: BitLocker (recovery keys must be backed up)
+- Q21: Certificates (export private keys before migration)
+- Q22: PKI role (CAs should NOT be migrated via lift-and-shift)
+- Q33: Domain Controller (DO NOT migrate PDC/FSMO holders)
+- Q34: SQL TDE (backup certificates or data is permanently lost)
+- Q45: Backup validation (test restore before migration)
+
+<h2>&#128992; HIGH IMPACT (Requires significant planning):
+- Q4: Dependencies (map all, ensure reachable post-migration)
+- Q6: Clustering (rebuild in Azure, don't migrate)
+- Q10-13: Authentication methods (Kerberos, IWA need special config)
+- Q25-28: Network access patterns (LB, DMZ, reverse proxy architecture)
+- Q41: Patching strategy (Azure Update Management vs. on-prem WSUS)
+- Q49: Migration window (business alignment critical)
+
+<h2>&#128993; MEDIUM IMPACT (Affects functionality):
+- Q7: Scheduled tasks (may need reconfiguration)
+- Q12: Service accounts (document passwords)
+- Q18-20: Security agents (may block Azure services)
+- Q29: Static IPs (update hardcoded references)
+- Q44: Monitoring (migrate to Azure Monitor)</h2>
+
+This comprehensive questionnaire ensures all critical aspects are considered before migration, preventing irreversible mistakes and critical outages.
+</code></pre><br></div></body></html>
